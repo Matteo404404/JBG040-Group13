@@ -8,3 +8,5 @@ artifacts/
 __pycache__/
 pip_tmp/
 .python-version
+.vscode/
+.idea/

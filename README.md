@@ -1,9 +1,10 @@
-# Data-Challenge-1-template-code
-This repository contains the template code for the TU/e course JBG040 Advanced Data Challenge.
+# Data-Challenge-1-Group13
+## Matteo Melis, Bijlsma Jorrit, Colin Max, Thije ook genoemd Boonkkamp - Mees ten, Artur Jedliński, Clement Klein
+This repository contains the code for the TU/e course JBG040 Advanced Data Challenge.
 Please read this document carefully as it has been filled out with important information.
 
 ## Code structure
-The template code is structured into multiple files, based on their functionality. 
+The (template) code is structured into multiple files, based on their functionality. 
 There are five `.py` files in total, each containing a different part of the code. 
 Feel free to create new files to explore the data or experiment with other ideas.
 

@@ -2,71 +2,50 @@ from tqdm import tqdm
 import torch
 from dc1.net import Net
 from dc1.batch_sampler import BatchSampler
-from typing import Callable, List
+from typing import Callable, List, Tuple
+
 
 def train_model(
-        model: Net,
-        train_sampler: BatchSampler,
-        optimizer: torch.optim.Optimizer,
-        loss_function: Callable[..., torch.Tensor],
-        device: str,
+    model: Net,
+    train_sampler: BatchSampler,
+    optimizer: torch.optim.Optimizer,
+    loss_function: Callable[..., torch.Tensor],
+    device: str,
 ) -> List[torch.Tensor]:
-    losses =[]
+    losses = []
     model.train()
-    # Added "desc"
-    for batch in tqdm(train_sampler, desc="Training"):
-        x, y = batch
+
+    for x, y in tqdm(train_sampler, desc="Training"):
         x, y = x.to(device), y.to(device)
-        
-        predictions = model.forward(x)
+        predictions = model(x)
         loss = loss_function(predictions, y)
         losses.append(loss)
-        
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
+
     return losses
+
 
 def test_model(
-        model: Net,
-        test_sampler: BatchSampler,
-        loss_function: Callable[..., torch.Tensor],
-        device: str,
-) -> List[torch.Tensor]:
+    model: Net,
+    test_sampler: BatchSampler,
+    loss_function: Callable[..., torch.Tensor],
+    device: str,
+) -> Tuple[List[torch.Tensor], List[int], List[int]]:
     model.eval()
     losses = []
-    
-    # Tracking variables for Clinical Sensitivity (Recall)
-    correct_per_class =[0] * 6
-    total_per_class = [0] * 6
-    disease_map = {0: "Atelectasis", 1: "Effusion", 2: "Infiltration", 
-                   3: "No Finding", 4: "Nodule", 5: "Pneumothorax"}
+    all_true_labels = []
+    all_pred_labels = []
 
     with torch.no_grad():
-        for (x, y) in tqdm(test_sampler, desc="Testing"):
-            x = x.to(device)
-            y = y.to(device)
-            
-            prediction = model.forward(x)
-            loss = loss_function(prediction, y)
+        for x, y in tqdm(test_sampler, desc="Testing"):
+            x, y = x.to(device), y.to(device)
+            predictions = model(x)
+            loss = loss_function(predictions, y)
             losses.append(loss)
-            
-            # correct predictions for the report
-            _, predicted = torch.max(prediction, 1)
-            for label, pred in zip(y, predicted):
-                if label == pred:
-                    correct_per_class[label] += 1
-                total_per_class[label] += 1
+            _, predicted = torch.max(predictions, 1)
+            all_true_labels.extend(y.cpu().tolist())
+            all_pred_labels.extend(predicted.cpu().tolist())
 
-    # Print the clinical sensitivity Report to the terminal
-    
-    print(f"{'DISEASE CATEGORY':<18} | {'SENSITIVITY (RECALL)':<20}")
-    for i in range(6):
-        if total_per_class[i] > 0:
-            sensitivity = 100 * correct_per_class[i] / total_per_class[i]
-            # Shows percentage AND the raw numbers 
-            print(f"{disease_map[i]:<18} | {sensitivity:>6.2f}%  ({correct_per_class[i]}/{total_per_class[i]})")
-        else:
-            print(f"{disease_map[i]:<18} | {'N/A (0 samples)':>18}")
-            
-    return losses
+    return losses, all_true_labels, all_pred_labels

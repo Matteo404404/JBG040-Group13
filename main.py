@@ -14,7 +14,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.metrics import f1_score, confusion_matrix, classification_report
+from sklearn.metrics import f1_score, confusion_matrix, classification_reportf
 
 from dc1.batch_sampler import BatchSampler
 from dc1.image_dataset import ImageDataset
@@ -25,18 +25,15 @@ from dc1.early_stopping import EarlyStopping
 
 DISEASE_NAMES = ["Atelectasis", "Effusion", "Infiltration", "No Finding", "Nodule", "Pneumothorax"]
 
-# Disease-specific thresholds grounded in clinical risk profile:
-# - Pneumothorax (5): life-threatening, immediate intervention -> low threshold (high sensitivity)
-# - Nodule (4): 95% benign, over-diagnosis causes unnecessary biopsies -> higher threshold
-# - No Finding (3): healthy patients, must not be suppressed -> standard threshold
-# - Others: moderate severity, balanced thresholds
+
+# Disease-specific thresholds grounded in clinical risk profile and optimized thresholds
 CLINICAL_THRESHOLDS = {
-    0: 0.45,  # Atelectasis   - moderate risk, surgery possible
-    1: 0.45,  # Effusion      - moderate risk, treatment varies
-    2: 0.45,  # Infiltration  - moderate, antibiotics usually sufficient
-    3: 0.35,  # No Finding    - lowered: prevent suppression of healthy class
-    4: 0.55,  # Nodule        - raised: 95% benign, avoid unnecessary biopsy anxiety
-    5: 0.30,  # Pneumothorax  - lowest: missing = potentially fatal
+    0: 0.29,  # Atelectasis   - F1 optimized
+    1: 0.31,  # Effusion      - F1 optimized
+    2: 0.15,  # Infiltration  - F1.5 optimized
+    3: 0.24,  # No Finding    - F1 optimized
+    4: 0.34,  # Nodule        - F0.5 optimized
+    5: 0.19,  # Pneumothorax  - F2 optimized
 }
 
 
@@ -57,6 +54,7 @@ def apply_clinical_thresholds(logits: torch.Tensor, thresholds: dict) -> torch.T
         else:
             preds.append(int(np.argmax(prob)))
     return preds
+
 
 
 def compute_class_weights(targets: np.ndarray, n_classes: int, device: str) -> torch.Tensor:
@@ -113,10 +111,6 @@ def main(args: argparse.Namespace) -> None:
     mean_losses_test = []
     macro_f1_scores = []
     macro_f1_threshold_scores = []
-    final_true = []
-    final_pred_argmax = []
-    final_pred_thresh = []
-    final_logits = None
 
     #Training Loop
     for e in range(args.nb_epochs):
@@ -161,18 +155,30 @@ def main(args: argparse.Namespace) -> None:
             print(f"\n  Early stopping triggered at epoch {e+1}.")
             break
 
-        final_true = all_true
-        final_pred_argmax = pred_labels
-        final_pred_thresh = thresh_preds
-        final_logits = all_logits
     # Restore best weights
     early_stopper.restore(model)
+
+    # Re-evaluate on restored best-weights model so report, confusion matrices,
+    # and PR curves all describe the same model that is saved to disk
+    model.eval()
+    all_logits = []
+    all_true = []
+    with torch.no_grad():
+        for x, y in test_sampler:
+            x = x.to(device)
+            logits = model(x)
+            all_logits.append(logits)
+            all_true.extend(y.tolist())
+    all_logits = torch.cat(all_logits, dim=0)
+    final_pred_argmax = torch.argmax(all_logits, dim=1).cpu().tolist()
+    final_pred_thresh = apply_clinical_thresholds(all_logits, CLINICAL_THRESHOLDS)
+
 
     # Final Report 
     print("FINAL EVALUATION REPORT")
     print("\nPer-Class Performance (Argmax vs Clinical Threshold):")
     print(classification_report(
-        final_true, final_pred_thresh,
+        all_true, final_pred_thresh,
         target_names=DISEASE_NAMES, zero_division=0
     ))
 
@@ -200,7 +206,7 @@ def main(args: argparse.Namespace) -> None:
     plt.close()
 
     # Plot 2: Confusion matrix — threshold predictions
-    cm = confusion_matrix(final_true, final_pred_thresh)
+    cm = confusion_matrix(all_true, final_pred_thresh)
     cm_norm = cm.astype('float') / cm.sum(axis=1, keepdims=True)
     plt.figure(figsize=(10, 8))
     sns.heatmap(cm_norm, annot=True, fmt='.1%', cmap='Blues',
@@ -213,7 +219,7 @@ def main(args: argparse.Namespace) -> None:
     plt.close()
 
     # Plot 3: Confusion matrix — argmax (for ablation comparison)
-    cm2 = confusion_matrix(final_true, final_pred_argmax)
+    cm2 = confusion_matrix(all_true, final_pred_argmax)
     cm2_norm = cm2.astype('float') / cm2.sum(axis=1, keepdims=True)
     plt.figure(figsize=(10, 8))
     sns.heatmap(cm2_norm, annot=True, fmt='.1%', cmap='Oranges',

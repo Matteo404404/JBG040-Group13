@@ -14,7 +14,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.metrics import f1_score, confusion_matrix, classification_reportf
+from sklearn.metrics import f1_score, confusion_matrix, classification_report
 
 from dc1.batch_sampler import BatchSampler
 from dc1.image_dataset import ImageDataset

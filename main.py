@@ -14,7 +14,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.metrics import f1_score, confusion_matrix, classification_reportf
+from sklearn.metrics import f1_score, confusion_matrix, classification_report
 
 from dc1.batch_sampler import BatchSampler
 from dc1.image_dataset import ImageDataset
@@ -88,7 +88,6 @@ def main(args: argparse.Namespace) -> None:
     device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     model = Net(n_classes=6).to(device)
     print(f"Device: {device.upper()}")
-    summary(model, (1, 128, 128), device=device)
 
     # Class Weights
     weights = compute_class_weights(train_dataset.targets, n_classes=6, device=device)

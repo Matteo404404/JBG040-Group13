@@ -4,6 +4,7 @@ from dc1.net import Net
 from dc1.batch_sampler import BatchSampler
 from typing import Callable, List, Tuple
 
+# Train and test functions for the CNN-based chest X-ray classifier
 
 def train_model(
     model: Net,
@@ -20,12 +21,12 @@ def train_model(
         predictions = model(x)
         loss = loss_function(predictions, y)
         losses.append(loss)
+        
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
     return losses
-
 
 def test_model(
     model: Net,
@@ -44,6 +45,7 @@ def test_model(
             predictions = model(x)
             loss = loss_function(predictions, y)
             losses.append(loss)
+            
             _, predicted = torch.max(predictions, 1)
             all_true_labels.extend(y.cpu().tolist())
             all_pred_labels.extend(predicted.cpu().tolist())

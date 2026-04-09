@@ -3,8 +3,8 @@ import torch.nn as nn
 
 class ResidualBlock(nn.Module):
     # Simple residual block for Experiment E
-    def _init_(self, channels: int) -> None:
-        super()._init_()
+    def __init__(self, channels: int) -> None:
+        super().__init__()
         self.block = nn.Sequential(
             nn.Conv2d(channels, channels, kernel_size=3, padding=1, bias=False),
             nn.BatchNorm2d(channels),
@@ -18,8 +18,8 @@ class ResidualBlock(nn.Module):
         return self.relu(x + self.block(x))
 
 class Net(nn.Module):
-    def _init_(self, n_classes: int, use_residual: bool = False) -> None:
-        super(Net, self)._init_()
+    def __init__(self, n_classes: int, use_residual: bool = False) -> None:
+        super(Net, self).__init__()
         self.use_residual = use_residual
 
         # 5 block VGG-style architecture

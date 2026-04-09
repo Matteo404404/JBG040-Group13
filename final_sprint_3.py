@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
 from torch.optim.lr_scheduler import CosineAnnealingLR
-from sklearn.metrics import f1_score, confusion_matrix, precision_recall_curve
+from sklearn.metrics import f1_score, confusion_matrix, precision_recall_curve, recall_score
 from sklearn.calibration import calibration_curve
 import os
 import numpy as np
@@ -22,16 +22,12 @@ from dc1.net import Net
 from dc1.train_test import train_model, test_model
 from dc1.early_stopping import EarlyStopping
 
-DISEASE_NAMES = ["Atelectasis", "Effusion", "Infiltration", "No Finding", "Nodule", "Pneumothorax"]
+DISEASE_NAMES =["Atelectasis", "Effusion", "Infiltration", "No Finding", "Nodule", "Pneumothorax"]
 CLINICAL_BETAS = {0: 1.0, 1: 1.0, 2: 1.5, 3: 1.0, 4: 0.5, 5: 2.0}
 
-HARM_MATRIX = np.array([
-    [0, 1, 1, 3, 1, 1],
-    [1, 0, 1, 3, 1, 1],
+HARM_MATRIX = np.array([[0, 1, 1, 3, 1, 1],[1, 0, 1, 3, 1, 1],
     [1, 1, 0, 4, 1, 1],
-    [1, 2, 2, 0, 2, 2],
-    [1, 1, 1, 2, 0, 1],
-    [2, 1, 1, 4, 1, 0],
+    [1, 2, 2, 0, 2, 2],[1, 1, 1, 2, 0, 1],[2, 1, 1, 4, 1, 0],
 ])
 
 def set_seed(seed=42):
@@ -50,7 +46,7 @@ def compute_class_weights(targets, n_classes, device):
 
 def tta_predict(model, sampler, device):
     model.eval()
-    all_probs, all_true = [], []
+    all_probs, all_true = [],[]
     with torch.no_grad():
         for x, y in sampler:
             x = x.to(device)
@@ -69,6 +65,7 @@ def optimize_thresholds(probs, y_true):
         thresholds[i] = float(t_vals[np.argmax(f_scores)])
     return thresholds
 
+# PLOTT LOGIC
 def plot_learning_curves(train_losses, val_losses, f1_scores, ts, out_dir):
     fig, ax1 = plt.subplots(figsize=(10, 5))
     ax2 = ax1.twinx()
@@ -108,7 +105,7 @@ def plot_clinical_harm(y_true, y_pred, ts, out_dir):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
     sns.heatmap(HARM_MATRIX, annot=True, fmt="d", cmap="YlOrRd",
                 xticklabels=DISEASE_NAMES, yticklabels=DISEASE_NAMES,
-                ax=ax1, vmin=0, vmax=4, cbar_kws={"ticks": [0, 1, 2, 3, 4]})
+                ax=ax1, vmin=0, vmax=4, cbar_kws={"ticks":[0, 1, 2, 3, 4]})
     ax1.set_title("Clinical Harm Severity (defined)")
     ax1.set_ylabel("True")
     ax1.set_xlabel("Predicted")
@@ -130,11 +127,8 @@ def grad_cam(model, input_tensor, target_class, device):
     input_tensor = input_tensor.unsqueeze(0).to(device)
     activations, gradients = {}, {}
 
-    def fwd_hook(module, inp, out):
-        activations["feat"] = out
-
-    def bwd_hook(module, grad_in, grad_out):
-        gradients["feat"] = grad_out[0]
+    def fwd_hook(module, inp, out): activations["feat"] = out
+    def bwd_hook(module, grad_in, grad_out): gradients["feat"] = grad_out[0]
 
     target_layer = model.features[-1]
     h_fwd = target_layer.register_forward_hook(fwd_hook)
@@ -154,9 +148,83 @@ def grad_cam(model, input_tensor, target_class, device):
     cam = F.relu(cam)
     cam = F.interpolate(cam, size=(128, 128), mode="bilinear", align_corners=False)
     cam = cam.squeeze().cpu().numpy()
-    if cam.max() > 0:
-        cam = cam / cam.max()
+    if cam.max() > 0: cam = cam / cam.max()
     return cam
+
+#EXPERIMENTS RUNNERS 
+
+def run_cascade_experiment(config):
+    set_seed(config["seed"])
+    print(f"\nStarting Experiment {config['name']} (Hierarchical Cascade)")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    
+    p_tr, p_te = Path("dc1/data/X_train.npy"), Path("dc1/data/X_test.npy")
+    l_tr, l_te = Path("dc1/data/Y_train.npy"), Path("dc1/data/Y_test.npy")
+
+    print("\nTraining Screener (Healthy vs Diseased)")
+    ds_bin_tr = ImageDataset(p_tr, l_tr, augment=True, enhanced_aug=True, mode="binary")
+    ds_bin_te = ImageDataset(p_te, l_te, augment=False, mode="binary")
+    
+    model_bin = Net(n_classes=2).to(device)
+    w = compute_class_weights(ds_bin_tr.targets, 2, device)
+    loss_fn = nn.CrossEntropyLoss(weight=w)
+    opt = optim.AdamW(model_bin.parameters(), lr=0.001, weight_decay=1e-3)
+    early_stop = EarlyStopping(patience=10)
+    
+    for e in range(config["nb_epochs"]):
+        train_model(model_bin, BatchSampler(32, ds_bin_tr), opt, loss_fn, device)
+        v_loss, true, pred = test_model(model_bin, BatchSampler(100, ds_bin_te), loss_fn, device)
+        avg_v = sum(v_loss)/len(v_loss)
+        print(f"Epoch {e+1} | Val Loss: {avg_v:.4f}")
+        early_stop(-avg_v.item(), model_bin)
+        if early_stop.early_stop: break
+    early_stop.restore(model_bin)
+    
+    probs_bin, _ = tta_predict(model_bin, BatchSampler(100, ds_bin_te), device)
+    screener_t = 0.3 # default
+
+    print("\nTraining Specialist (5 disease classes)")
+    ds_sp_tr = ImageDataset(p_tr, l_tr, augment=True, enhanced_aug=True, mode="specialist")
+    ds_sp_te = ImageDataset(p_te, l_te, augment=False, mode="specialist")
+    
+    model_sp = Net(n_classes=5).to(device)
+    w_sp = compute_class_weights(ds_sp_tr.targets, 5, device)
+    loss_fn_sp = nn.CrossEntropyLoss(weight=w_sp)
+    opt_sp = optim.AdamW(model_sp.parameters(), lr=0.001, weight_decay=1e-3)
+    early_sp = EarlyStopping(patience=10)
+    
+    for e in range(config["nb_epochs"]):
+        train_model(model_sp, BatchSampler(32, ds_sp_tr), opt_sp, loss_fn_sp, device)
+        v_loss, _, _ = test_model(model_sp, BatchSampler(100, ds_sp_te), loss_fn_sp, device)
+        avg_v = sum(v_loss)/len(v_loss)
+        print(f"Epoch {e+1} | Val Loss: {avg_v:.4f}")
+        early_sp(-avg_v.item(), model_sp)
+        if early_sp.early_stop: break
+    early_sp.restore(model_sp)
+
+    print("\nFinal Cascade Evaluation")
+    ds_all_te = ImageDataset(p_te, l_te, augment=False)
+    samp = BatchSampler(100, ds_all_te)
+    model_bin.eval(); model_sp.eval()
+    
+    final_preds, y_true = [],[]
+    with torch.no_grad():
+        for x, y in samp:
+            x = x.to(device)
+            p_bin = torch.softmax(model_bin(x), 1)[:, 1].cpu().numpy()
+            p_sp = torch.softmax(model_sp(x), 1).cpu().numpy()
+            
+            for i in range(len(y)):
+                if p_bin[i] < screener_t:
+                    final_preds.append(3) # No Finding
+                else:
+                    mapped =[0, 1, 2, 4, 5]
+                    final_preds.append(mapped[np.argmax(p_sp[i])])
+            y_true.extend(y.tolist())
+            
+    f1 = f1_score(y_true, final_preds, average="macro")
+    print(f"Cascade Macro F1: {f1:.4f}")
+    return {"name": config["name"], "f1": f1, "y_true": y_true, "y_pred": final_preds, "model_bin": model_bin, "model_sp": model_sp}
 
 def run_standard_experiment(config):
     set_seed(config["seed"])
@@ -201,7 +269,7 @@ def run_standard_experiment(config):
     argmax_preds = np.argmax(probs, axis=1)
     thresholds = optimize_thresholds(probs, y_true)
 
-    thresh_preds = []
+    thresh_preds =[]
     for p in probs:
         above = [i for i in range(6) if p[i] >= thresholds[i]]
         thresh_preds.append(max(above, key=lambda i: p[i]) if above else np.argmax(p))
@@ -214,31 +282,50 @@ def run_standard_experiment(config):
         "model": model,
         "y_true": y_true,
         "argmax_preds": argmax_preds,
-        "thresh_preds": thresh_preds
+        "thresh_preds": thresh_preds,
+        "train_losses": train_losses,
+        "val_losses": val_losses,
+        "f1_scores": f1_scores
     }
 
 def main(args):
-    os.makedirs("artifacts", exist_ok=True)
+    out_dir = "artifacts"
+    os.makedirs(out_dir, exist_ok=True)
     os.makedirs("model_weights", exist_ok=True)
     ts = datetime.now().strftime("%m_%d_%H_%M")
 
     configs = {
         "D": {"name": "D", "use_residual": False, "enhanced_aug": True, "nb_epochs": args.nb_epochs, "seed": 42},
         "E": {"name": "E", "use_residual": True, "enhanced_aug": True, "nb_epochs": args.nb_epochs, "seed": 42},
+        "J": {"name": "J", "nb_epochs": args.nb_epochs, "seed": 42}
     }
 
     for key in args.experiments.split(","):
         key = key.strip()
-        if key not in configs:
-            continue
+        if key not in configs: continue
 
-        res = run_standard_experiment(configs[key])
-        torch.save(res["model"].state_dict(), f"model_weights/sprint3_{key}_{ts}.pth")
+        if key == "J":
+            res = run_cascade_experiment(configs[key])
+            # Save Weights for Cascade
+            torch.save(res["model_bin"].state_dict(), f"model_weights/sprint3_{key}_screener_{ts}.pth")
+            torch.save(res["model_sp"].state_dict(), f"model_weights/sprint3_{key}_specialist_{ts}.pth")
+            # Save Plots for Cascade
+            plot_confusion(res["y_true"], res["y_pred"], f"Exp {key}: Confusion (Cascade)", f"s3_cm_thresh_{key}_{ts}.png", "Blues", out_dir)
+            plot_clinical_harm(res["y_true"], res["y_pred"], f"{key}_{ts}", out_dir)
+        else:
+            res = run_standard_experiment(configs[key])
+            # Save Weights for Standard Model
+            torch.save(res["model"].state_dict(), f"model_weights/sprint3_{key}_{ts}.pth")
+            # Save Plots for Standard Model
+            plot_learning_curves(res["train_losses"], res["val_losses"], res["f1_scores"], f"{key}_{ts}", out_dir)
+            plot_confusion(res["y_true"], res["argmax_preds"], f"Exp {key}: Confusion (Argmax)", f"s3_cm_argmax_{key}_{ts}.png", "Oranges", out_dir)
+            plot_confusion(res["y_true"], res["thresh_preds"], f"Exp {key}: Confusion (Threshold+TTA)", f"s3_cm_thresh_{key}_{ts}.png", "Blues", out_dir)
+            plot_clinical_harm(res["y_true"], res["thresh_preds"], f"{key}_{ts}", out_dir)
 
-    print("\nDone.")
+    print("\nAll requested experiments complete. Artifacts saved in 'artifacts/', models in 'model_weights/'.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--nb_epochs", default=40, type=int)
-    parser.add_argument("--experiments", default="D,E", type=str)
+    parser.add_argument("--experiments", default="D,E,J", type=str)
     main(parser.parse_args())

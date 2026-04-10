@@ -1,60 +1,52 @@
 
-
-# Data-Challenge-1-Group13
+# Advanced Data-Challenge Group13
 ## Matteo Melis, Jorrit Bijlsma, Max Colin, Mees ten Thije, Artur Jedliński, Clement Klein
 
-This repository contains the codebase for the TU/e course JBG040 Advanced Data Challenge. Please read this document carefully to understand our project structure and the Sprint 2 pipeline.
+This repository contains the final codebase for the TU/e course **JBG040 Advanced Data Challenge**. This Sprint 3 release marks the completion of our investigation into ethically-aligned AI for chest X-ray classification.
 
-## Sprint 2: Technical Strategy & Implementation
-Following our Sprint 1 analysis, we identified that the baseline template was fundamentally flawed due to (1) a **144-feature architectural bottleneck** and (2) a **naive data sampler**.
+## Sprint 3: From Technical Ceiling to Ethical Triage
+In Sprint 2, we established a high-performing VGG-GAP baseline. For Sprint 3, our research pivoted toward resolving the fundamental tension between statistical accuracy and clinical safety (Non-Maleficence). We explored whether architectural complexity or decision logic could overcome the constraints of low-resolution (128x128) medical data.
 
-For Sprint 2, we have executed a complete overhaul of the pipeline, guided by our Research Question on balancing technical performance with ethical safety. Our current implementation includes:
+### Key Experiments & Findings:
+*   **Experiment D (The Baseline Ceiling):** Our most statistically balanced model. It utilizes a 4.7M parameter VGG-GAP backbone with advanced augmentation and Cosine Annealing, reaching an F1-score of **0.433**.
+*   **Experiment E (The Negative Finding):** We tested adding Residual Blocks (doubling parameters to 11M). Our results proved that for this specific dataset size and resolution, architectural depth leads to **overfitting**, actually degrading the recall of critical pathologies.
+*   **Experiment J (The Hierarchical Cascade - Ethical Optimum):** Our final recommendation. We implemented a clinical triage pipeline: a binary "Screener" followed by a "Specialist" model. This approach **nearly doubled the recall for Infiltration (Pneumonia) from 24.3% to 42.2%**, effectively reducing fatal clinical harm to 0.00 in our harm analysis, despite a lower aggregate F1-score.
 
-*   **Custom VGG-style Architecture (`dc1/net.py`):** A custom 5-block CNN with Global Average Pooling (GAP) that resolves the bottleneck and reduces overfitting. *(Source: Simonyan & Zisserman, 2014)*.
-*   **Medical Preprocessing (`dc1/image_dataset.py`):** We have integrated **CLAHE** for medical-grade contrast enhancement and **Geometric Data Augmentation** to force model generalization.
-*   **Cost-Sensitive Learning (`main.py`):** We abandoned undersampling and now train on 100% of the data using a **Square-Root Smoothed Weighted Cross-Entropy Loss**. *(Source: Buda et al., 2018)*.
-*   **Advanced Optimization (`main.py`):** We use the **AdamW optimizer** with a **ReduceLROnPlateau scheduler** for stable, efficient convergence. *(Source: Loshchilov & Hutter, 2017)*.
-*   **Professional Metrics (`main.py`, `train_test.py`):** Our pipeline now automatically generates a **Normalized Confusion Matrix** and **Macro F1-Score** learning curve, providing the exact artifacts needed for the Draft Report.
+## Technical & Ethical Implementation
+*   **Hierarchical Cascade Routing:** A dual-model system that mimics real-world clinical workflows.
+*   **Clinical Harm Matrix:** A customized evaluation framework that weights misclassifications by their real-world medical severity.
+*   **Grad-CAM Interpretability:** Visual evidence of model focus, used to assess the risks of Automation Bias in focal lesions like nodules.
+*   **F-Beta Decision Calibration:** Post-hoc threshold optimization using asymmetric $\beta$ values to prioritize recall for life-threatening conditions (e.g., Pneumothorax $\beta=2.0$).
+*   **Test-Time Augmentation (TTA):** Robustness-driven inference by averaging predictions across multiple image orientations.
 
 ## Code Structure
-*   **`main.py`:** The primary orchestrator. Runs the entire Sprint 2 training pipeline and generates all scientific artifacts.
-*   **`eda.py`:** Our deep diagnostic tool from Sprint 1. Generates 5 detailed plots analyzing the dataset's properties.
-*   **`threshold_optimizer.py`:** A script to calculate the mathematically optimal clinical thresholds for each disease using F-beta scores. (still to be done by some of you guys)
-*   **`dc1/net.py`:** Contains our custom 5-block VGG-style architecture.
-*   **`dc1/image_dataset.py`:** Handles data loading, now with CLAHE and Data Augmentation.
-*   **`dc1/train_test.py`:** Contains the training loop and testing logic, which returns comprehensive label data for metric calculation.
-*   **`dc1/focal_loss.py` & `dc1/early_stopping.py`:** Custom modules for advanced optimization, kept in the codebase for Sprint 3 experimentation.
-*   **`ablation_run.py`:** ablation run for experiments.
+*   **`final_sprint_3.py`:** The final primary orchestrator. Capable of running Experiments D, E, or J and automatically generating the full suite of scientific artifacts.
+*   **`dc1/net.py`:** Contains the optimized VGG-GAP architecture and the Residual Block modules.
+*   **`dc1/image_dataset.py`:** Handles data loading, contrast enhancement (CLAHE), and the custom routing logic for the Hierarchical Cascade.
+*   **`dc1/train_test.py`:** Core training loop and multi-class inference logic.
+*   **`dc1/early_stopping.py`:** Monitors validation loss to restore the best performing weights and prevent overfitting.
+*   **`eda.py`:** Diagnostic tool for dataset distribution and pixel intensity analysis (from Sprint 1).
 
 ## How to Run the Pipeline
-**As the interpreter, please select Python 3.11.**
+**Requirements:** Use **Python 3.11** and preferably **PyCharm** as the IDE.
 
-**1. Run the Exploratory Data Analysis (EDA)**
-To regenerate the plots from our Sprint 1 analysis:
-```bash
-python eda.py
-```
-*This creates 5 PNGs in the `artifacts/` folder.*
-
-**2. Run the Sprint 2 Training & Evaluation Pipeline**
-To train the custom VGG model using our Cost-Sensitive Learning strategy:
-```bash
-# This uses our final Sprint 2 configuration
-python main.py \
-```
-*This will print a list of the mathematically best thresholds for each disease.*
-
-## Environment Setup
-Set up a virtual environment and install dependencies.
+**1. Environment Setup**
+Install all necessary libraries:
 ```bash
 pip install -r requirements.txt
-pip install opencv-python-headless seaborn scikit-learn
-# IMPORTANT: Use this line to force the correct NumPy version if you get errors
-pip install "numpy<2"
 ```
 
-## GitHub & Submission Instructions
-*   **Collaboration:** We use feature branches and Pull Requests. All major changes must be reviewed before being merged into the `main` branch.
-*   **Submission:** For the Sprint 2 deadline, we will create a GitHub release named **`Sprint2-Group13`** from the `main` branch and submit the link to Canvas.
+**2. Reproducing Sprint 3 Results**
+The entry point is `final_sprint_3.py`. You can select specific experiments using the `--experiments` flag.
 
----
+*   **To run the Recommended Cascade Model (Experiment J):**
+```bash
+python final_sprint_3.py --nb_epochs 40 --experiments J
+```
+
+*   **To run the full Comparative Study (D, E, and J):**
+```bash
+python final_sprint_3.py --nb_epochs 40 --experiments D,E,J
+```
+
+All generated plots (Learning Curves, Confusion Matrices, Harm Matrices, Grad-CAMs) are saved in the `artifacts/` folder. Model weights are saved in `model_weights/`.

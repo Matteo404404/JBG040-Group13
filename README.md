@@ -4,6 +4,9 @@
 
 This repository contains the final codebase for the TU/e course **JBG040 Advanced Data Challenge**. This Sprint 3 release marks the completion of our investigation into ethically-aligned AI for chest X-ray classification.
 
+![Chest X-rays go to a screener; images it flags as diseased go to a five-class specialist, the rest are No Finding, and the clinical harm matrix compares the cascade with the six-class baseline](docs/diagram.png)
+*How it works, as of 17 Dec 2026. Source: [docs/diagram.html](docs/diagram.html).*
+
 ## Sprint 3: From Technical Ceiling to Ethical Triage
 In Sprint 2, we established a high-performing VGG-GAP baseline. For Sprint 3, our research pivoted toward resolving the fundamental tension between statistical accuracy and clinical safety (Non-Maleficence). We explored whether architectural complexity or decision logic could overcome the constraints of low-resolution (128x128) medical data.
 

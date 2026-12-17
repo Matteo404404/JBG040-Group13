@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How the Sprint 3 chest X-ray cascade works</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f1f0ec;
+      --color-ink:    #111216;
+      --color-muted:  #63646c;
+      --color-accent: #2b3fff;
+      --font-sans:    'Bricolage Grotesque', system-ui, sans-serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>Screener, then specialist: the Sprint 3 cascade</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="jbg040-group13-diagram-title jbg040-group13-diagram-desc">
+        <title id="jbg040-group13-diagram-title">How the Sprint 3 chest X-ray cascade works</title>
+        <desc id="jbg040-group13-diagram-desc">Chest X-rays go to a screener that separates healthy from diseased; images it flags at 0.3 or above go to a five-class specialist, the rest are called No Finding, and the clinical harm matrix compares the cascade with the single six-class baseline: Infiltration recall rises from 24.3% to 42.2%.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#63646c"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2b3fff"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f2bb8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f1f0ec"/>
+
+<!-- arrows -->
+
+<path d="M 232,328 H 288" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<path d="M 480,328 H 536" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<path d="M 680,328 H 736" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<path d="M 608,384 V 488" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<path d="M 928,328 H 984" fill="none" stroke="#2b3fff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+<path d="M 688,520 H 1104 Q 1112,520 1112,512 V 376" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<path d="M 136,280 V 144 Q 136,136 144,136 H 400" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<path d="M 752,136 H 1104 Q 1112,136 1112,144 V 280" fill="none" stroke="#63646c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+<!-- arrow labels -->
+
+<rect x="694" y="308" width="28" height="12" rx="2" fill="#f1f0ec"/>
+<text x="708" y="317" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">YES</text>
+
+<rect x="620" y="431" width="20" height="12" rx="2" fill="#f1f0ec"/>
+<text x="630" y="440" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NO</text>
+
+<rect x="902" y="116" width="52" height="12" rx="2" fill="#f1f0ec"/>
+<text x="928" y="125" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMPARED</text>
+
+<!-- nodes -->
+
+<rect x="40" y="280" width="192" height="96" rx="6" fill="#f1f0ec"/>
+<rect x="40" y="280" width="192" height="96" rx="6" fill="rgba(99,100,108,0.10)" stroke="#5a5b63" stroke-width="1"/>
+<rect x="48" y="286" width="20" height="12" rx="2" fill="transparent" stroke="rgba(90,91,99,0.40)" stroke-width="0.8"/>
+<text x="58" y="295" fill="#5a5b63" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="136" y="328" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Chest X-rays</text>
+<text x="136" y="344" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">128 × 128, 6 classes</text>
+<text x="136" y="358" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">CLAHE contrast</text>
+
+<rect x="288" y="280" width="192" height="96" rx="6" fill="#f1f0ec"/>
+<rect x="288" y="280" width="192" height="96" rx="6" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<rect x="296" y="286" width="20" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.40)" stroke-width="0.8"/>
+<text x="306" y="295" fill="#111216" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">01</text>
+<text x="384" y="328" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Screener</text>
+<text x="384" y="344" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">healthy vs diseased</text>
+<text x="384" y="358" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">VGG-GAP, 2 classes</text>
+
+<polygon points="608,272 680,328 608,384 536,328" fill="#f1f0ec"/>
+<polygon points="608,272 680,328 608,384 536,328" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<text x="608" y="326" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Diseased?</text>
+<text x="608" y="342" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">p ≥ 0.3</text>
+
+<rect x="736" y="280" width="192" height="96" rx="6" fill="#f1f0ec"/>
+<rect x="736" y="280" width="192" height="96" rx="6" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<rect x="744" y="286" width="20" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.40)" stroke-width="0.8"/>
+<text x="754" y="295" fill="#111216" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">02</text>
+<text x="832" y="328" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Specialist</text>
+<text x="832" y="344" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5 disease classes</text>
+<text x="832" y="358" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">VGG-GAP</text>
+
+<rect x="528" y="488" width="160" height="64" rx="6" fill="#f1f0ec"/>
+<rect x="528" y="488" width="160" height="64" rx="6" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<rect x="536" y="494" width="24" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.40)" stroke-width="0.8"/>
+<text x="548" y="503" fill="#111216" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="608" y="527" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">No Finding</text>
+<text x="608" y="543" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">predicted healthy</text>
+
+<rect x="984" y="280" width="256" height="96" rx="6" fill="#f1f0ec"/>
+<rect x="984" y="280" width="256" height="96" rx="6" fill="rgba(43,63,255,0.08)" stroke="#2b3fff" stroke-width="1"/>
+<rect x="992" y="286" width="36" height="12" rx="2" fill="transparent" stroke="rgba(43,63,255,0.50)" stroke-width="0.8"/>
+<text x="1010" y="295" fill="#2b3fff" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXP J</text>
+<text x="1112" y="321" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Clinical harm matrix</text>
+<text x="1112" y="337" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Infiltration recall</text>
+<text x="1112" y="351" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">24.3% → 42.2%</text>
+<text x="1112" y="365" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">fatal clinical harm 0.00</text>
+
+<rect x="400" y="96" width="352" height="80" rx="6" fill="#f1f0ec"/>
+<rect x="400" y="96" width="352" height="80" rx="6" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<rect x="408" y="102" width="56" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.40)" stroke-width="0.8"/>
+<text x="436" y="111" fill="#111216" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXP D · E</text>
+<text x="576" y="136" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Baseline: one 6-class model</text>
+<text x="576" y="152" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">VGG-GAP 4.7M · F-beta thresholds · TTA</text>
+<text x="576" y="166" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">D: F1 0.433 · E: +residual 11M, overfits</text>
+
+<!-- legend -->
+
+<line x1="40" y1="652" x2="1240" y2="652" stroke="rgba(17,18,22,0.10)" stroke-width="0.8"/>
+
+<text x="40" y="668" fill="#63646c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+
+<rect x="40" y="676" width="14" height="10" rx="2" fill="rgba(99,100,108,0.10)" stroke="#5a5b63" stroke-width="1"/>
+
+<text x="60" y="684" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Input data</text>
+
+<rect x="148" y="676" width="14" height="10" rx="2" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+
+<text x="168" y="684" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Model or output</text>
+
+<polygon points="291,675 298,681 291,687 284,681" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+
+<text x="304" y="684" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Decision</text>
+
+<rect x="380" y="676" width="14" height="10" rx="2" fill="rgba(43,63,255,0.08)" stroke="#2b3fff" stroke-width="1"/>
+
+<text x="400" y="684" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Headline result</text>
+
+<line x1="516" y1="681" x2="544" y2="681" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<text x="552" y="684" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Data flow</text>
+
+<line x1="636" y1="681" x2="664" y2="681" stroke="#63646c" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+<text x="672" y="684" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Comparison</text>
+
+<text x="1240" y="684" fill="#63646c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">As of 17 Dec 2026 · final_sprint_3.py, README.md</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
